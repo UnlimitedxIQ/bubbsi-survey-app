@@ -508,11 +508,9 @@ const SUPABASE_URL = 'https://hurgimalpqexybdegerj.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh1cmdpbWFscHFleHliZGVnZXJqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA2ODMyOTcsImV4cCI6MjA4NjI1OTI5N30.Fx6EFKtGqJf3GdcY_UQtBiy3_BKdW8TGdiJKPbw30Hw';
 // ============================================================
 
-let supabase = null;
+let db = null;
 try {
-    if (SUPABASE_URL !== 'YOUR_SUPABASE_URL') {
-        supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    }
+    db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 } catch(e) { console.warn('Supabase not configured:', e); }
 
 const TOTAL = 9;
@@ -579,9 +577,9 @@ async function submitSurvey() {
 
     const data = collect();
 
-    if (supabase) {
+    if (db) {
         try {
-            const { error } = await supabase
+            const { error } = await db
                 .from('survey_responses')
                 .insert({ responses: data });
 
@@ -595,11 +593,9 @@ async function submitSurvey() {
             }
         } catch(e) {
             console.error('Submit error:', e);
-            // Still show thank you even if Supabase fails
         }
     } else {
-        // No Supabase configured - log to console
-        console.log('Survey response (no Supabase):', JSON.stringify(data, null, 2));
+        console.log('Survey response (no db):', JSON.stringify(data, null, 2));
     }
 
     document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
