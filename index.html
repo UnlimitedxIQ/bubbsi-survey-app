@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baby Care Products Survey for Busy Parents</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f4f8;
+            color: #333;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            background: linear-gradient(135deg, #7bafd4, #b6d8ea);
+            color: white;
+            padding: 40px 30px;
+            border-radius: 12px 12px 0 0;
+            text-align: center;
+        }
+        .header h1 { font-size: 1.8em; margin-bottom: 10px; }
+        .header p { font-size: 0.95em; opacity: 0.95; max-width: 600px; margin: 0 auto; }
+        .progress-bar {
+            background: #e0e0e0;
+            height: 6px;
+            border-radius: 3px;
+            margin: 20px 0 6px 0;
+            overflow: hidden;
+        }
+        .progress-fill {
+            background: linear-gradient(90deg, #7bafd4, #b6d8ea);
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease;
+            width: 0%;
+        }
+        .progress-text { text-align: center; font-size: 0.85em; color: #999; margin-bottom: 14px; }
+        .section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            display: none;
+        }
+        .section.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .section-title { font-size: 1.3em; color: #5a8fb8; margin-bottom: 5px; font-weight: 600; }
+        .section-desc {
+            color: #999;
+            font-size: 0.9em;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        .question { margin-bottom: 28px; }
+        .question:last-of-type { margin-bottom: 10px; }
+        .question label.q-label { display: block; font-weight: 600; margin-bottom: 10px; font-size: 0.95em; color: #333; }
+        .question label.q-label .req { color: #e74c3c; margin-left: 2px; }
+        .hint { font-size: 0.82em; color: #aaa; margin-bottom: 8px; font-style: italic; }
+        .option {
+            display: flex; align-items: center; padding: 10px 14px; margin-bottom: 6px;
+            border: 1px solid #e0e0e0; border-radius: 8px; cursor: pointer; transition: all 0.2s;
+        }
+        .option:hover { background: #f5f9ff; border-color: #7bafd4; }
+        .option.selected { background: #eef5fb; border-color: #7bafd4; }
+        .option input { margin-right: 12px; accent-color: #7bafd4; width: 18px; height: 18px; flex-shrink: 0; }
+        .option span { font-size: 0.93em; }
+        textarea {
+            width: 100%; min-height: 100px; padding: 12px; border: 1px solid #e0e0e0;
+            border-radius: 8px; font-family: inherit; font-size: 0.93em; resize: vertical; transition: border-color 0.2s;
+        }
+        textarea:focus { outline: none; border-color: #7bafd4; box-shadow: 0 0 0 3px rgba(123,175,212,0.15); }
+        .concept-box {
+            background: #f5f9ff; border: 1px solid #d0e0f0; border-radius: 8px;
+            padding: 18px; margin-bottom: 15px; font-size: 0.92em; line-height: 1.7;
+        }
+        .concept-box strong { color: #5a8fb8; }
+        .scale-container { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; }
+        .scale-label { font-size: 0.78em; color: #999; min-width: 80px; }
+        .scale-label.left { text-align: right; }
+        .scale-label.right { text-align: left; }
+        .scale-options { display: flex; gap: 12px; justify-content: center; flex: 1; }
+        .scale-option { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .scale-option span { font-size: 0.82em; color: #666; }
+        .grid-table { width: 100%; border-collapse: collapse; font-size: 0.85em; margin-top: 8px; }
+        .grid-table th { padding: 8px 4px; text-align: center; font-weight: 500; color: #666; font-size: 0.82em; border-bottom: 2px solid #e0e0e0; }
+        .grid-table td { padding: 12px 4px; text-align: center; border-bottom: 1px solid #f0f0f0; }
+        .grid-table td:first-child { text-align: left; padding-left: 8px; font-weight: 500; min-width: 160px; }
+        .grid-table tr:hover { background: #fafbfd; }
+        .grid-table input { accent-color: #7bafd4; width: 18px; height: 18px; }
+        .nav-buttons { display: flex; justify-content: space-between; margin-top: 25px; padding-top: 20px; border-top: 1px solid #eee; }
+        .btn {
+            padding: 12px 32px; border: none; border-radius: 8px; font-size: 0.95em;
+            font-weight: 600; cursor: pointer; transition: all 0.2s;
+        }
+        .btn-next { background: #7bafd4; color: white; margin-left: auto; }
+        .btn-next:hover { background: #6a9fc4; transform: translateY(-1px); }
+        .btn-back { background: #e8e8e8; color: #666; }
+        .btn-back:hover { background: #ddd; }
+        .btn-submit { background: #5cb85c; color: white; margin-left: auto; padding: 14px 40px; font-size: 1em; }
+        .btn-submit:hover { background: #4cae4c; transform: translateY(-1px); }
+        .btn-submit:disabled { background: #ccc; cursor: not-allowed; transform: none; }
+        .thank-you { text-align: center; padding: 60px 30px; display: none; }
+        .thank-you h2 { color: #5cb85c; margin-bottom: 15px; font-size: 1.6em; }
+        .thank-you p { color: #666; font-size: 1.05em; line-height: 1.7; }
+        .error-msg { color: #e74c3c; font-size: 0.85em; margin-top: 6px; display: none; }
+        .error-banner {
+            background: #fde8e8; color: #c0392b; padding: 14px 20px; border-radius: 8px;
+            margin-bottom: 15px; font-size: 0.9em; display: none;
+        }
+        .screen-out { text-align: center; padding: 60px 30px; display: none; }
+        .screen-out h2 { color: #999; margin-bottom: 15px; }
+        .screen-out p { color: #888; }
+        .spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid #fff; border-top-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 8px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @media (max-width: 600px) {
+            .container { padding: 10px; }
+            .header { padding: 25px 20px; }
+            .header h1 { font-size: 1.4em; }
+            .section { padding: 20px; }
+            .grid-table { font-size: 0.72em; }
+            .grid-table td:first-child { min-width: 100px; }
+            .scale-label { font-size: 0.7em; min-width: 55px; }
+            .btn { padding: 12px 20px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Baby Care Products Survey</h1>
+        <p>Help us understand the needs of busy parents! This anonymous survey takes about 5 minutes. Your honest feedback is greatly appreciated.</p>
+    </div>
+
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-text" id="progressText">Section 1 of 9</div>
+
+    <div id="errorBanner" class="error-banner"></div>
+
+    <!-- SECTION 1 -->
+    <div class="section active" id="s1">
+        <div class="section-title">About You</div>
+        <div class="section-desc">Let's start with a few questions about you.</div>
+        <div class="question">
+            <label class="q-label">1. Do you have children under the age of 5? <span class="req">*</span></label>
+            <label class="option"><input type="radio" name="q1" value="Yes"><span>Yes</span></label>
+            <label class="option"><input type="radio" name="q1" value="No"><span>No</span></label>
+        </div>
+        <div class="question">
+            <label class="q-label">2. What is your age range? <span class="req">*</span></label>
+            <label class="option"><input type="radio" name="q2" value="18-24"><span>18-24</span></label>
+            <label class="option"><input type="radio" name="q2" value="25-30"><span>25-30</span></label>
+            <label class="option"><input type="radio" name="q2" value="31-35"><span>31-35</span></label>
+            <label class="option"><input type="radio" name="q2" value="36-40"><span>36-40</span></label>
+            <label class="option"><input type="radio" name="q2" value="41+"><span>41+</span></label>
+        </div>
+        <div class="question">
+            <label class="q-label">3. What is your current employment status? <span class="req">*</span></label>
+            <label class="option"><input type="radio" name="q3" value="Full-time employed"><span>Full-time employed</span></label>
+            <label class="option"><input type="radio" name="q3" value="Part-time employed"><span>Part-time employed</span></label>
+            <label class="option"><input type="radio" name="q3" value="Self-employed"><span>Self-employed</span></label>
+            <label class="option"><input type="radio" name="q3" value="Stay-at-home parent"><span>Stay-at-home parent</span></label>
+            <label class="option"><input type="radio" name="q3" value="Student"><span>Student</span></label>
+        </div>
+        <div class="question">
+            <label class="q-label">4. What is your approximate annual household income? <span class="req">*</span></label>
+            <label class="option"><input type="radio" name="q4" value="Under $50,000"><span>Under $50,000</span></label>
+            <label class="option"><input type="radio" name="q4" value="$50,000-$74,999"><span>$50,000 - $74,999</span></label>
+            <label class="option"><input type="radio" name="q4" value="$75,000-$99,999"><span>$75,000 - $99,999</span></label>
+            <label class="option"><input type="radio" name="q4" value="$100,000-$149,999"><span>$100,000 - $149,999</span></label>
+            <label class="option"><input type="radio" name="q4" value="$150,000+"><span>$150,000+</span></label>
+            <label class="option"><input type="radio" name="q4" value="Prefer not to say"><span>Prefer not to say</span></label>
+        </div>
+        <div class="question">
+            <label class="q-label">5. How many children under 5 do you have? <span class="req">*</span></label>
+            <label class="option"><input type="radio" name="q5" value="1"><span>1</span></label>
+            <label class="option"><input type="radio" name="q5" value="2"><span>2</span></label>
+            <label class="option"><input type="radio" name="q5" value="3"><span>3</span></label>
+            <label class="option"><input type="radio" name="q5" value="4+"><span>4+</span></label>
+        </div>
+        <div class="nav-buttons"><button class="btn btn-next" onclick="next(1)">Next</button></div>
+    </div>
+
+    <!-- SECTION 2 -->
+    <div class="section" id="s2">
+        <div class="section-title">Your Lifestyle & Current Habits</div>
+        <div class="section-desc">Tell us about your daily routine with your child(ren).</div>
+        <div class="question">
+            <label class="q-label">6. How often do you need to care for your child(ren) while away from home? <span class="req">*</span></label>
+            <label class="option"><input type="radio" name="q6" value="Multiple times per day"><span>Multiple times per day</span></label>
+            <label class="option"><input type="radio" name="q6" value="Once daily"><span>Once daily</span></label>
+            <label class="option"><input type="radio" name="q6" value="Several times per week"><span>Several times per week</span></label>
+            <label class="option"><input type="radio" name="q6" value="Once per week"><span>Once per week</span></label>
+            <label class="option"><input type="radio" name="q6" value="A few times per month"><span>A few times per month</span></label>
+            <label class="option"><input type="radio" name="q6" value="Rarely"><span>Rarely</span></label>
+        </div>
+        <div class="question">
+            <label class="q-label">7. What are your biggest challenges when caring for your child(ren) on-the-go? <span class="req">*</span></label>
+            <textarea name="q7" placeholder="Please describe your biggest challenges..."></textarea>
+        </div>
+        <div class="question">
+            <label class="q-label">8. Do you currently use portable or travel-size baby care products? <span class="req">*</span></label>
+            <label class="option"><input type="radio" name="q8" value="Yes, regularly"><span>Yes, regularly</span></label>
+            <label class="option"><input type="radio" name="q8" value="Yes, occasionally"><span>Yes, occasionally</span></label>
+            <label class="option"><input type="radio" name="q8" value="No, but I would be interested"><span>No, but I would be interested</span></label>
+            <label class="option"><input type="radio" name="q8" value="No, I am not interested"><span>No, I am not interested</span></label>
+        </div>
+        <div class="question">
+            <label class="q-label">9. If yes, which portable baby care products do you currently use?</label>
+            <div class="hint">Brand names and product types</div>
+            <textarea name="q9" placeholder="e.g., Honest Company wipes, Babyganics hand sanitizer..."></textarea>
+        </div>
+        <div class="nav-buttons">
+            <button class="btn btn-back" onclick="prev(2)">Back</button>
+            <button class="btn btn-next" onclick="next(2)">Next</button>
+        </div>
+    </div>
+
+    <!-- SECTION 3 -->
+    <div class="section" id="s3">
+        <div class="section-title">What Matters to You</div>
+        <div class="section-desc">Help us understand what you value in baby products.</div>
+        <div class="question">
+            <label class="q-label">10. How important are clean and natural ingredients in baby products you purchase? <span class="req">*</span></label>
+            <div class="scale-container">
+                <span class="scale-label left">Not important</span>
+                <div class="scale-options">
+                    <label class="scale-option"><input type="radio" name="q10" value="1"><span>1</span></label>
+                    <label class="scale-option"><input type="radio" name="q10" value="2"><span>2</span></label>
+                    <label class="scale-option"><input type="radio" name="q10" value="3"><span>3</span></label>
+                    <label class="scale-option"><input type="radio" name="q10" value="4"><span>4</span></label>
+                    <label class="scale-option"><input type="radio" name="q10" value="5"><span>5</span></label>
+                </div>
+                <span class="scale-label right">Extremely important</span>
+            </div>
+        </div>
+        <div class="question">
+            <label class="q-label">11. What factors influence your baby product purchases the most? <span class="req">*</span></label>
+            <div class="hint">Select your top 3</div>
+            <label class="option"><input type="checkbox" name="q11" value="Price and affordability"><span>Price and affordability</span></label>
+            <label class="option"><input type="checkbox" name="q11" value="Clean and natural ingredients"><span>Clean and natural ingredients</span></label>
+            <label class="option"><input type="checkbox" name="q11" value="Convenience and portability"><span>Convenience and portability</span></label>
+            <label class="option"><input type="checkbox" name="q11" value="Brand reputation"><span>Brand reputation</span></label>
+            <label class="option"><input type="checkbox" name="q11" value="Product reviews from other parents"><span>Product reviews from other parents</span></label>
+            <label class="option"><input type="checkbox" name="q11" value="Pediatrician recommendation"><span>Pediatrician recommendation</span></label>
+            <label class="option"><input type="checkbox" name="q11" value="Friend or family recommendation"><span>Friend or family recommendation</span></label>
+            <label class="option"><input type="checkbox" name="q11" value="Overall quality"><span>Overall quality</span></label>
+            <label class="option"><input type="checkbox" name="q11" value="Time-saving features"><span>Time-saving features</span></label>
+            <label class="option"><input type="checkbox" name="q11" value="Eco-friendly and sustainable packaging"><span>Eco-friendly and sustainable packaging</span></label>
+        </div>
+        <div class="nav-buttons">
+            <button class="btn btn-back" onclick="prev(3)">Back</button>
+            <button class="btn btn-next" onclick="next(3)">Next</button>
+        </div>
+    </div>
+
+    <!-- SECTION 4 -->
+    <div class="section" id="s4">
+        <div class="section-title">New Product Concept</div>
+        <div class="section-desc">We would like your feedback on a new product idea.</div>
+        <div class="concept-box">
+            <strong>Product Concept:</strong> Imagine a portable baby care kit called the <strong>"Bubbsi On-the-Go Clean Kit"</strong> that includes travel-sized, clean-ingredient essentials (gentle wipes, lotion, sanitizer, and more) designed specifically for busy parents who need convenient, trusted care solutions while away from home.
+        </div>
+        <div class="question">
+            <label class="q-label">12. How interested would you be in purchasing this product? <span class="req">*</span></label>
+            <label class="option"><input type="radio" name="q12" value="Extremely interested"><span>Extremely interested</span></label>
+            <label class="option"><input type="radio" name="q12" value="Very interested"><span>Very interested</span></label>
+            <label class="option"><input type="radio" name="q12" value="Moderately interested"><span>Moderately interested</span></label>
+            <label class="option"><input type="radio" name="q12" value="Slightly interested"><span>Slightly interested</span></label>
+            <label class="option"><input type="radio" name="q12" value="Not at all interested"><span>Not at all interested</span></label>
+        </div>
+        <div class="question">
+            <label class="q-label">13. What would make you hesitant to try this product? <span class="req">*</span></label>
+            <div class="hint">Select all that apply</div>
+            <label class="option"><input type="checkbox" name="q13" value="Price concerns"><span>Price concerns</span></label>
+            <label class="option"><input type="checkbox" name="q13" value="Unfamiliar brand"><span>Unfamiliar brand</span></label>
+            <label class="option"><input type="checkbox" name="q13" value="I prefer my current products"><span>I prefer my current products</span></label>
+            <label class="option"><input type="checkbox" name="q13" value="Unsure about ingredient quality"><span>Unsure about ingredient quality</span></label>
+            <label class="option"><input type="checkbox" name="q13" value="I do not see the need"><span>I do not see the need</span></label>
+            <label class="option"><input type="checkbox" name="q13" value="Worried about product size or portability"><span>Worried about product size or portability</span></label>
+        </div>
+        <div class="question">
+            <label class="q-label">14. How important are the following features in a portable baby care kit? <span class="req">*</span></label>
+            <div style="overflow-x:auto;">
+            <table class="grid-table">
+                <thead><tr><th></th><th>Extremely</th><th>Very</th><th>Moderately</th><th>Slightly</th><th>Not Important</th></tr></thead>
+                <tbody>
+                    <tr><td>Clean, natural ingredients</td><td><input type="radio" name="q14a" value="Extremely"></td><td><input type="radio" name="q14a" value="Very"></td><td><input type="radio" name="q14a" value="Moderately"></td><td><input type="radio" name="q14a" value="Slightly"></td><td><input type="radio" name="q14a" value="Not Important"></td></tr>
+                    <tr><td>Compact packaging</td><td><input type="radio" name="q14b" value="Extremely"></td><td><input type="radio" name="q14b" value="Very"></td><td><input type="radio" name="q14b" value="Moderately"></td><td><input type="radio" name="q14b" value="Slightly"></td><td><input type="radio" name="q14b" value="Not Important"></td></tr>
+                    <tr><td>Multiple products in one kit</td><td><input type="radio" name="q14c" value="Extremely"></td><td><input type="radio" name="q14c" value="Very"></td><td><input type="radio" name="q14c" value="Moderately"></td><td><input type="radio" name="q14c" value="Slightly"></td><td><input type="radio" name="q14c" value="Not Important"></td></tr>
+                    <tr><td>TSA-approved sizes</td><td><input type="radio" name="q14d" value="Extremely"></td><td><input type="radio" name="q14d" value="Very"></td><td><input type="radio" name="q14d" value="Moderately"></td><td><input type="radio" name="q14d" value="Slightly"></td><td><input type="radio" name="q14d" value="Not Important"></td></tr>
+                    <tr><td>Time-saving all-in-one</td><td><input type="radio" name="q14e" value="Extremely"></td><td><input type="radio" name="q14e" value="Very"></td><td><input type="radio" name="q14e" value="Moderately"></td><td><input type="radio" name="q14e" value="Slightly"></td><td><input type="radio" name="q14e" value="Not Important"></td></tr>
+                </tbody>
+            </table>
+            </div>
+        </div>
+        <div class="nav-buttons">
+            <button class="btn btn-back" onclick="prev(4)">Back</button>
+            <button class="btn btn-next" onclick="next(4)">Next</button>
+        </div>
+    </div>
+
+    <!-- SECTION 5 -->
+    <div class="section" id="s5">
+        <div class="section-title">Pricing</div>
+        <div class="section-desc">A few questions about pricing preferences.</div>
+        <div class="question">
+            <label class="q-label">15. How much do you typically spend on baby care products per month? <span class="req">*</span></label>
+            <label class="option"><input type="radio" name="q15" value="Under $25"><span>Under $25</span></label>
+            <label class="option"><input type="radio" name="q15" value="$25-$50"><span>$25 - $50</span></label>
+            <label class="option"><input type="radio" name="q15" value="$51-$75"><span>$51 - $75</span></label>
+            <label class="option"><input type="radio" name="q15" value="$76-$100"><span>$76 - $100</span></label>
+            <label class="option"><input type="radio" name="q15" value="Over $100"><span>Over $100</span></label>
+        </div>
+        <div class="question">
+            <label class="q-label">16. What would you expect to pay for a premium portable baby care kit with clean, natural ingredients? <span class="req">*</span></label>
+            <label class="option"><input type="radio" name="q16" value="Under $20"><span>Under $20</span></label>
+            <label class="option"><input type="radio" name="q16" value="$20-$29"><span>$20 - $29</span></label>
+            <label class="option"><input type="radio" name="q16" value="$30-$39"><span>$30 - $39</span></label>
+            <label class="option"><input type="radio" name="q16" value="$40-$49"><span>$40 - $49</span></label>
+            <label class="option"><input type="radio" name="q16" value="$50-$59"><span>$50 - $59</span></label>
+            <label class="option"><input type="radio" name="q16" value="$60+"><span>$60+</span></label>
+        </div>
+        <div class="question">
+            <label class="q-label">17. Would you pay more for baby products with certified clean and natural ingredients? <span class="req">*</span></label>
+            <label class="option"><input type="radio" name="q17" value="Yes, significantly more (20%+ premium)"><span>Yes, significantly more (20%+ premium)</span></label>
+            <label class="option"><input type="radio" name="q17" value="Yes, moderately more (10-20% premium)"><span>Yes, moderately more (10-20% premium)</span></label>
+            <label class="option"><input type="radio" name="q17" value="Yes, slightly more (5-10% premium)"><span>Yes, slightly more (5-10% premium)</span></label>
+            <label class="option"><input type="radio" name="q17" value="No, price is more important"><span>No, price is more important to me</span></label>
+        </div>
+        <div class="nav-buttons">
+            <button class="btn btn-back" onclick="prev(5)">Back</button>
+            <button class="btn btn-next" onclick="next(5)">Next</button>
+        </div>
+    </div>
+
+    <!-- SECTION 6 -->
+    <div class="section" id="s6">
+        <div class="section-title">Where You Shop</div>
+        <div class="section-desc">Tell us about your shopping habits for baby products.</div>
+        <div class="question">
+            <label class="q-label">18. Where do you typically purchase baby care products? <span class="req">*</span></label>
+            <div class="hint">Select all that apply</div>
+            <label class="option"><input type="checkbox" name="q18" value="Target"><span>Target</span></label>
+            <label class="option"><input type="checkbox" name="q18" value="Amazon"><span>Amazon</span></label>
+            <label class="option"><input type="checkbox" name="q18" value="Walmart"><span>Walmart</span></label>
+            <label class="option"><input type="checkbox" name="q18" value="Buy Buy Baby"><span>Buy Buy Baby</span></label>
+            <label class="option"><input type="checkbox" name="q18" value="Specialty baby stores"><span>Specialty baby stores / boutiques</span></label>
+            <label class="option"><input type="checkbox" name="q18" value="Direct from brand websites"><span>Direct from brand websites</span></label>
+            <label class="option"><input type="checkbox" name="q18" value="Costco or Sams Club"><span>Costco or Sam's Club</span></label>
+            <label class="option"><input type="checkbox" name="q18" value="CVS or Walgreens"><span>CVS or Walgreens</span></label>
+            <label class="option"><input type="checkbox" name="q18" value="Whole Foods or natural grocery"><span>Whole Foods / natural grocery stores</span></label>
+        </div>
+        <div class="question">
+            <label class="q-label">19. Do you prefer shopping online or in-store for baby products? <span class="req">*</span></label>
+            <label class="option"><input type="radio" name="q19" value="Strongly prefer online"><span>Strongly prefer online</span></label>
+            <label class="option"><input type="radio" name="q19" value="Somewhat prefer online"><span>Somewhat prefer online</span></label>
+            <label class="option"><input type="radio" name="q19" value="No preference"><span>No preference</span></label>
+            <label class="option"><input type="radio" name="q19" value="Somewhat prefer in-store"><span>Somewhat prefer in-store</span></label>
+            <label class="option"><input type="radio" name="q19" value="Strongly prefer in-store"><span>Strongly prefer in-store</span></label>
+        </div>
+        <div class="question">
+            <label class="q-label">20. Why do you prefer this shopping method?</label>
+            <textarea name="q20" placeholder="What makes it work best for your lifestyle?"></textarea>
+        </div>
+        <div class="nav-buttons">
+            <button class="btn btn-back" onclick="prev(6)">Back</button>
+            <button class="btn btn-next" onclick="next(6)">Next</button>
+        </div>
+    </div>
+
+    <!-- SECTION 7 -->
+    <div class="section" id="s7">
+        <div class="section-title">Media & Social Media Habits</div>
+        <div class="section-desc">How do you discover and engage with baby product content?</div>
+        <div class="question">
+            <label class="q-label">21. Which social media platforms do you use regularly? <span class="req">*</span></label>
+            <div class="hint">Select all that apply</div>
+            <label class="option"><input type="checkbox" name="q21" value="Instagram"><span>Instagram</span></label>
+            <label class="option"><input type="checkbox" name="q21" value="Facebook"><span>Facebook</span></label>
+            <label class="option"><input type="checkbox" name="q21" value="TikTok"><span>TikTok</span></label>
+            <label class="option"><input type="checkbox" name="q21" value="Pinterest"><span>Pinterest</span></label>
+            <label class="option"><input type="checkbox" name="q21" value="YouTube"><span>YouTube</span></label>
+            <label class="option"><input type="checkbox" name="q21" value="Twitter / X"><span>Twitter / X</span></label>
+            <label class="option"><input type="checkbox" name="q21" value="Reddit"><span>Reddit</span></label>
+            <label class="option"><input type="checkbox" name="q21" value="None"><span>I do not use social media</span></label>
+        </div>
+        <div class="question">
+            <label class="q-label">22. How do you typically discover new baby care products? <span class="req">*</span></label>
+            <div class="hint">Select all that apply</div>
+            <label class="option"><input type="checkbox" name="q22" value="Social media ads"><span>Social media ads</span></label>
+            <label class="option"><input type="checkbox" name="q22" value="Influencer recommendations"><span>Influencer recommendations</span></label>
+            <label class="option"><input type="checkbox" name="q22" value="Friend or family recommendations"><span>Friend or family recommendations</span></label>
+            <label class="option"><input type="checkbox" name="q22" value="Online reviews"><span>Online reviews (Amazon, Target, etc.)</span></label>
+            <label class="option"><input type="checkbox" name="q22" value="Parenting blogs or websites"><span>Parenting blogs or websites</span></label>
+            <label class="option"><input type="checkbox" name="q22" value="Pediatrician recommendations"><span>Pediatrician recommendations</span></label>
+            <label class="option"><input type="checkbox" name="q22" value="Browsing in-store"><span>Browsing in-store</span></label>
+            <label class="option"><input type="checkbox" name="q22" value="Email newsletters"><span>Email newsletters from brands</span></label>
+            <label class="option"><input type="checkbox" name="q22" value="YouTube product reviews"><span>YouTube product reviews</span></label>
+            <label class="option"><input type="checkbox" name="q22" value="Parenting groups"><span>Parenting groups (Facebook/Reddit)</span></label>
+        </div>
+        <div class="question">
+            <label class="q-label">23. Which influences your baby product buying decisions the MOST? <span class="req">*</span></label>
+            <label class="option"><input type="radio" name="q23" value="Peer reviews from other parents"><span>Peer reviews from other parents</span></label>
+            <label class="option"><input type="radio" name="q23" value="Influencer or celebrity endorsements"><span>Influencer or celebrity endorsements</span></label>
+            <label class="option"><input type="radio" name="q23" value="Expert recommendations"><span>Expert recommendations (pediatricians)</span></label>
+            <label class="option"><input type="radio" name="q23" value="Price and deals"><span>Price and deals</span></label>
+            <label class="option"><input type="radio" name="q23" value="Brand reputation and trust"><span>Brand reputation and trust</span></label>
+            <label class="option"><input type="radio" name="q23" value="Product demos and video reviews"><span>Product demos and video reviews</span></label>
+        </div>
+        <div class="question">
+            <label class="q-label">24. What baby product content do you engage with most on social media? <span class="req">*</span></label>
+            <div class="hint">Select your top 2</div>
+            <label class="option"><input type="checkbox" name="q24" value="Video demos and tutorials"><span>Video demos and tutorials</span></label>
+            <label class="option"><input type="checkbox" name="q24" value="Before and after photos"><span>Before and after photos</span></label>
+            <label class="option"><input type="checkbox" name="q24" value="Parent testimonials"><span>Parent testimonials and reviews</span></label>
+            <label class="option"><input type="checkbox" name="q24" value="Expert advice"><span>Expert advice</span></label>
+            <label class="option"><input type="checkbox" name="q24" value="Product unboxing videos"><span>Product unboxing videos</span></label>
+            <label class="option"><input type="checkbox" name="q24" value="Day-in-the-life content"><span>Day-in-the-life parent content</span></label>
+            <label class="option"><input type="checkbox" name="q24" value="Educational posts"><span>Educational posts (ingredients/safety)</span></label>
+            <label class="option"><input type="checkbox" name="q24" value="Parent humor and memes"><span>Parent humor and memes</span></label>
+        </div>
+        <div class="question">
+            <label class="q-label">25. How often do you engage with parenting content on social media? <span class="req">*</span></label>
+            <label class="option"><input type="radio" name="q25" value="Daily"><span>Daily</span></label>
+            <label class="option"><input type="radio" name="q25" value="Several times per week"><span>Several times per week</span></label>
+            <label class="option"><input type="radio" name="q25" value="Once per week"><span>Once per week</span></label>
+            <label class="option"><input type="radio" name="q25" value="A few times per month"><span>A few times per month</span></label>
+            <label class="option"><input type="radio" name="q25" value="Rarely"><span>Rarely</span></label>
+            <label class="option"><input type="radio" name="q25" value="Never"><span>Never</span></label>
+        </div>
+        <div class="nav-buttons">
+            <button class="btn btn-back" onclick="prev(7)">Back</button>
+            <button class="btn btn-next" onclick="next(7)">Next</button>
+        </div>
+    </div>
+
+    <!-- SECTION 8 -->
+    <div class="section" id="s8">
+        <div class="section-title">Messaging Preferences</div>
+        <div class="section-desc">Almost done! A few final questions.</div>
+        <div class="question">
+            <label class="q-label">26. Which message resonates most with you for a portable baby care product? <span class="req">*</span></label>
+            <label class="option"><input type="radio" name="q26" value="Save precious time with portable convenience"><span>"Save precious time with portable convenience"</span></label>
+            <label class="option"><input type="radio" name="q26" value="Clean, natural ingredients you can trust for your little one"><span>"Clean, natural ingredients you can trust for your little one"</span></label>
+            <label class="option"><input type="radio" name="q26" value="Premium care designed for busy, on-the-go parents"><span>"Premium care designed for busy, on-the-go parents"</span></label>
+            <label class="option"><input type="radio" name="q26" value="Flexibility and ease for your unpredictable lifestyle"><span>"Flexibility and ease for your unpredictable lifestyle"</span></label>
+            <label class="option"><input type="radio" name="q26" value="Everything you need, right when you need it"><span>"Everything you need, right when you need it"</span></label>
+        </div>
+        <div class="question">
+            <label class="q-label">27. What concerns do you have about trying new baby care products or brands?</label>
+            <textarea name="q27" placeholder="Share any concerns or hesitations..."></textarea>
+        </div>
+        <div class="question">
+            <label class="q-label">28. Once you find a baby care brand you trust, how likely are you to keep purchasing from that brand? <span class="req">*</span></label>
+            <label class="option"><input type="radio" name="q28" value="Extremely likely"><span>Extremely likely (very brand loyal)</span></label>
+            <label class="option"><input type="radio" name="q28" value="Very likely"><span>Very likely</span></label>
+            <label class="option"><input type="radio" name="q28" value="Moderately likely"><span>Moderately likely</span></label>
+            <label class="option"><input type="radio" name="q28" value="Slightly likely"><span>Slightly likely</span></label>
+            <label class="option"><input type="radio" name="q28" value="Not at all likely"><span>Not at all likely (switch often)</span></label>
+        </div>
+        <div class="nav-buttons">
+            <button class="btn btn-back" onclick="prev(8)">Back</button>
+            <button class="btn btn-next" onclick="next(8)">Next</button>
+        </div>
+    </div>
+
+    <!-- SECTION 9 -->
+    <div class="section" id="s9">
+        <div class="section-title">Final Thoughts</div>
+        <div class="section-desc">Thank you for sharing your experiences!</div>
+        <div class="question">
+            <label class="q-label">29. Anything else you'd like to share about your baby care needs or shopping preferences?</label>
+            <textarea name="q29" placeholder="Any additional thoughts, suggestions, or feedback..."></textarea>
+        </div>
+        <div class="nav-buttons">
+            <button class="btn btn-back" onclick="prev(9)">Back</button>
+            <button class="btn btn-submit" id="submitBtn" onclick="submitSurvey()">Submit Survey</button>
+        </div>
+    </div>
+
+    <!-- SCREEN OUT -->
+    <div class="section screen-out" id="screenOut">
+        <h2>Thank You for Your Interest!</h2>
+        <p>This survey is specifically for parents with children under 5. We appreciate you taking the time to check it out!</p>
+    </div>
+
+    <!-- THANK YOU -->
+    <div class="section thank-you" id="thankYou">
+        <h2>Thank You!</h2>
+        <p>Your feedback is incredibly valuable and will help us better understand the needs of busy parents like you.<br>We truly appreciate your time!</p>
+    </div>
+</div>
+
+<script>
+// ============================================================
+// SUPABASE CONFIG - REPLACE THESE WITH YOUR VALUES
+// ============================================================
+const SUPABASE_URL = 'https://hurgimalpqexybdegerj.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh1cmdpbWFscHFleHliZGVnZXJqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA2ODMyOTcsImV4cCI6MjA4NjI1OTI5N30.Fx6EFKtGqJf3GdcY_UQtBiy3_BKdW8TGdiJKPbw30Hw';
+// ============================================================
+
+let supabase = null;
+try {
+    if (SUPABASE_URL !== 'YOUR_SUPABASE_URL') {
+        supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+} catch(e) { console.warn('Supabase not configured:', e); }
+
+const TOTAL = 9;
+let cur = 1;
+
+function show(n) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById('s' + n).classList.add('active');
+    cur = n;
+    const pct = ((n - 1) / TOTAL) * 100;
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressText').textContent = `Section ${n} of ${TOTAL}`;
+    document.getElementById('errorBanner').style.display = 'none';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function next(from) {
+    // Screen out if no kids under 5
+    if (from === 1) {
+        const q1 = document.querySelector('input[name="q1"]:checked');
+        if (q1 && q1.value === 'No') {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById('screenOut').style.display = 'block';
+            document.getElementById('progressFill').style.width = '100%';
+            document.getElementById('progressText').textContent = '';
+            return;
+        }
+    }
+    show(from + 1);
+}
+
+function prev(from) { show(from - 1); }
+
+function collect() {
+    const d = {};
+    // Radios (single-value questions)
+    const radioQs = [1,2,3,4,5,6,8,10,12,15,16,17,19,23,25,26,28];
+    radioQs.forEach(i => {
+        const r = document.querySelector(`input[name="q${i}"]:checked`);
+        if (r) d[`Q${i}`] = r.value;
+    });
+    // Grid Q14
+    ['a','b','c','d','e'].forEach(sub => {
+        const r = document.querySelector(`input[name="q14${sub}"]:checked`);
+        if (r) d[`Q14_${sub}`] = r.value;
+    });
+    // Checkboxes (multi-value questions)
+    [11,13,18,21,22,24].forEach(i => {
+        const checked = document.querySelectorAll(`input[name="q${i}"]:checked`);
+        if (checked.length) d[`Q${i}`] = Array.from(checked).map(c => c.value);
+    });
+    // Textareas
+    [7,9,20,27,29].forEach(i => {
+        const ta = document.querySelector(`textarea[name="q${i}"]`);
+        if (ta && ta.value.trim()) d[`Q${i}`] = ta.value.trim();
+    });
+    return d;
+}
+
+async function submitSurvey() {
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>Submitting...';
+
+    const data = collect();
+
+    if (supabase) {
+        try {
+            const { error } = await supabase
+                .from('survey_responses')
+                .insert({ responses: data });
+
+            if (error) {
+                console.error('Supabase error:', error);
+                btn.disabled = false;
+                btn.textContent = 'Submit Survey';
+                document.getElementById('errorBanner').textContent = 'There was an error submitting. Please try again.';
+                document.getElementById('errorBanner').style.display = 'block';
+                return;
+            }
+        } catch(e) {
+            console.error('Submit error:', e);
+            // Still show thank you even if Supabase fails
+        }
+    } else {
+        // No Supabase configured - log to console
+        console.log('Survey response (no Supabase):', JSON.stringify(data, null, 2));
+    }
+
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById('thankYou').style.display = 'block';
+    document.getElementById('progressFill').style.width = '100%';
+    document.getElementById('progressText').textContent = 'Complete!';
+}
+
+// Highlight selected options
+document.addEventListener('change', e => {
+    if (e.target.type === 'radio' && e.target.closest('.option')) {
+        const name = e.target.name;
+        document.querySelectorAll(`input[name="${name}"]`).forEach(r => {
+            r.closest('.option').classList.remove('selected');
+        });
+        e.target.closest('.option').classList.add('selected');
+    }
+    if (e.target.type === 'checkbox' && e.target.closest('.option')) {
+        e.target.closest('.option').classList.toggle('selected', e.target.checked);
+    }
+});
+</script>
+</body>
+</html>
